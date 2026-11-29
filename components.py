@@ -35,3 +35,20 @@ def top10(df_data):
 
     """
     return st.html(html, width=650)
+
+def yt_player(id_video):
+    return st.iframe(
+                f"""
+                <iframe
+                    width="100%"
+                    height="200"
+                    src="https://www.youtube.com/embed/{id_video}"
+                    title="YouTube video player"
+                    frameborder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    referrerpolicy="strict-origin-when-cross-origin"
+                    allowfullscreen>
+                </iframe>
+                """,
+                height=220,
+            )
