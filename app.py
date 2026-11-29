@@ -1,6 +1,7 @@
 import json
 import base64
 import core_functions as core
+import chat_client as chat
 import charts as ch
 import components as components
 from info import InfoEdicao, InfoMusica, InfoArtista, InfoCuriosidade
@@ -102,6 +103,8 @@ if 'opt_live' not in st.session_state:
 if 'opt_tendencia' not in st.session_state:
     st.session_state.opt_tendencia = False
 
+st.session_state.setdefault("messages", [{"role": "assistant", "content": "Olá! O que deseja saber sobre as 500+?"}])
+
 df_listagem = load_data(st.session_state.opt_pink_floyd, st.session_state.opt_live)
 df_predicoes = load_predicoes()
 
@@ -109,9 +112,8 @@ list_analises_edicao = {"Músicas por Artista":'Musica_Artista', "Álbuns por Ar
 list_variaveis_topn = {"Artista": 'Artista', "Música": 'Musica', "Álbum/Single": 'Album', "Gênero": 'Genero', "Artistas com músicas em posições similares": 'Artista_Posicao'}
 medidas = ["Média", "Mediana", "Máximo"]
 
-
 #Sidebar
-st.sidebar.subheader('Filtros')
+st.sidebar.subheader('Filtros', help='Estes filtros se aplicam somente às abas Visão Geral e Análises.')
 st.sidebar.text('')
 
 #Filtro Edições
@@ -129,12 +131,49 @@ anos = core.listar_anos_lancamento(df_listagem)
 ano_inicial, ano_final = st.sidebar.select_slider('Filtrar por anos de lançamento das músicas', anos, value=[min(anos), max(anos)])
 df_listagem_filtrada = core.filtrar_anos(df_listagem_filtrada, ano_inicial, ano_final)
 
-st.sidebar.caption('Estes filtros se aplicam somente às abas Visão Geral e Análises.')
-
 with st.sidebar.popover('Opções', icon='⚙️', width="stretch", type="secondary"):
     st.toggle('Agregar múltiplas versões de Another Brick in the Wall', key='opt_pink_floyd', help='[Clique aqui](https://github.com/denisvirissimo/500mais-kissfm#o-caso-de-another-brick-in-the-wall) para entender.')
     st.toggle('Agregar músicas ao vivo', key='opt_live', help='Considerar músicas de estúdio e ao vivo como sendo as mesmas.')
     st.toggle('Adicionar linha de tendência', key='opt_tendencia', help='Adiciona uma linha de tendência linear aos gráficos aplicáveis.')
+
+chat_container = st.sidebar.container(height=445, horizontal_alignment='right')
+
+with chat_container:
+    for msg in st.session_state.messages:
+        if msg["role"] == "assistant":
+            with st.chat_message("kiss", avatar=logo_file):
+                st.markdown(msg["content"])
+        else:
+            with st.chat_message(msg["role"]):
+                st.markdown(msg["content"])
+
+chat_prompt = st.sidebar.chat_input("Converse com as 500+", submit_mode="disable")
+
+if chat_prompt:
+    chat_client = chat.ChatClient(df_listagem, st.secrets.get("GROQ_API_KEY"), st.secrets.get("GROQ_MODEL"))
+
+    st.session_state.messages.append({"role": "user", "content": chat_prompt})
+    with chat_container:
+        with st.chat_message("user"):
+            st.markdown(chat_prompt)
+
+        with st.chat_message("kiss", avatar=logo_file):
+            placeholder = st.empty()
+            mensagem_retorno = None
+
+            with st.spinner("Pensando..."):
+                try:
+                    mensagem_retorno = chat_client.enviar_mensagem(st.session_state.messages)
+                except Exception as exc:
+                    mensagem_retorno = "Erro ao obter resposta."
+
+        placeholder.markdown(mensagem_retorno)
+
+    st.session_state.messages.append({"role": "assistant", "content": mensagem_retorno})
+
+if chat_container.button(label='', icon=':material/delete:', help="Limpar chat"):
+    st.session_state.messages = [{"role": "assistant", "content": "Olá! O que deseja saber sobre as 500+?"}]
+    st.rerun()
 
 col1, col2, col3 = st.columns((.2, 7.1, .2))
 

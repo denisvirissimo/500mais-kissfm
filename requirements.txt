@@ -2,6 +2,8 @@ pandas<=1.5.3
 numpy<=1.25.2
 plotly<=6.0.1
 ipython<=7.34.0
+groq>=1.6
+tabulate>=0.9
 streamlit
 git+https://github.com/hukuhuku-matsuo/streamlit-timeline.git@main
 git+https://github.com/dexplo/bar_chart_race.git@master
