@@ -394,7 +394,7 @@ with col2:
                 row_infomusica_col7.metric(label='🏅 Número Pódios', value=info_musica.get_numero_podios())
                 row_infomusica_col8.metric(label='🏅 Pódios Consecutivos', value=info_musica.get_numero_podios_consecutivos())
             with row_infomusica_video:
-                st.video('https://www.youtube.com/embed/' + info_musica.get_video_id())
+                components.yt_player(info_musica.get_video_id())
 
             st.subheader('Histórico')
             plotar_grafico(ch.get_grafico_linha(info_musica.get_posicoes(),'Edicao', ['Posicao'], 'Edição', ['Posição no ranking', 'Posição no ranking'], show_text= True, reversed=True))
